@@ -18,8 +18,8 @@ a month are free.
 npm install voicemaildetector
 ```
 
-Until the first release reaches npm, install it from GitHub:
-`npm install github:voicemaildetector/voicemaildetector-node`.
+Until the first release reaches npm, install it from GitHub (npm 12 needs the flag):
+`npm install --allow-git=all github:voicemaildetector/voicemaildetector-node`.
 
 ## A live call
 
