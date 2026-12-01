@@ -214,7 +214,7 @@ export class Stream extends EventEmitter<StreamEvents> {
     this.ended.catch(() => {})
     if (options.onResult) this.on('result', options.onResult)
 
-    this.#ws = new WebSocket(url, {headers, maxPayload: 1 << 20})
+    this.#ws = new WebSocket(url, {headers, maxPayload: 1 << 20, perMessageDeflate: false})
     this.#timer = setTimeout(() => this.#fail(new VoicemailDetectorError('timeout', 'the stream did not open in time')), CONNECT_TIMEOUT_MS)
     // A refused stream answers like REST: an HTTP status and a JSON error. Read it before closing.
     this.#ws.on('unexpected-response', (request, response) => {

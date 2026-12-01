@@ -17,7 +17,8 @@ const {TWILIO_ACCOUNT_SID: sid, TWILIO_AUTH_TOKEN: token} = process.env
 async function hangUp(callSid) {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls/${callSid}.json`
   const auth = Buffer.from(`${sid}:${token}`).toString('base64')
-  await fetch(url, {method: 'POST', headers: {authorization: `Basic ${auth}`}, body: new URLSearchParams({Status: 'completed'})})
+  const response = await fetch(url, {method: 'POST', headers: {authorization: `Basic ${auth}`}, body: new URLSearchParams({Status: 'completed'})})
+  if (!response.ok) throw new Error(`Twilio answered ${response.status}`)
 }
 
 const server = new WebSocketServer({port: Number(process.env.PORT ?? 8080), path: '/twilio'})
@@ -30,7 +31,7 @@ server.on('connection', socket => {
       call = vd.stream({encoding: 'mulaw'})
       call.on('result', r => {
         console.log(callSid, r.verdict, r.atMs)
-        if (r.verdict === 'machine') hangUp(callSid).catch(err => console.error(callSid, err))
+        if (r.verdict === 'machine') hangUp(callSid).catch(err => console.error(callSid, 'hang-up failed:', err.message))
       })
       call.ended.catch(err => console.error(callSid, err.code, err.message))
     } else if (msg.event === 'media') {

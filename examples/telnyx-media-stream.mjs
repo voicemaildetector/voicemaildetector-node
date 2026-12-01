@@ -10,11 +10,12 @@ import {VoicemailDetector} from 'voicemaildetector'
 const vd = new VoicemailDetector()
 
 async function hangUp(callControlId) {
-  await fetch(`https://api.telnyx.com/v2/calls/${callControlId}/actions/hangup`, {
+  const response = await fetch(`https://api.telnyx.com/v2/calls/${callControlId}/actions/hangup`, {
     method: 'POST',
     headers: {authorization: `Bearer ${process.env.TELNYX_API_KEY}`, 'content-type': 'application/json'},
     body: '{}'
   })
+  if (!response.ok) throw new Error(`Telnyx answered ${response.status}`)
 }
 
 const server = new WebSocketServer({port: Number(process.env.PORT ?? 8080), path: '/telnyx'})
@@ -27,7 +28,7 @@ server.on('connection', socket => {
       call = vd.stream({encoding: 'mulaw'})
       call.on('result', r => {
         console.log(id, r.verdict, r.atMs)
-        if (r.verdict === 'machine') hangUp(id).catch(err => console.error(id, err))
+        if (r.verdict === 'machine') hangUp(id).catch(err => console.error(id, 'hang-up failed:', err.message))
       })
       call.ended.catch(err => console.error(id, err.code, err.message))
     } else if (msg.event === 'media') {
