@@ -6,7 +6,8 @@ waits for the verdict: your agent or voice AI talks from the first second, and y
 machines when the verdict arrives.
 
 - Live calls over a WebSocket, recordings over REST.
-- 8 kHz mono G.711 µ-law, A-law or 16-bit PCM, the way calls cross real trunks.
+- Mono G.711 µ-law, A-law or 16-bit PCM: 8 kHz from telephone trunks, or up to 48 kHz from a
+  browser (WebRTC) or a voice AI pipeline, at whatever rate you have it.
 - Typed errors with a `retryable` flag. One dependency (`ws`). Node.js 22 or newer.
 
 Get an API key at [voicemaildetector.com](https://voicemaildetector.com/dashboard/key): 500 calls
@@ -46,6 +47,26 @@ A call can get two results: the `decision`, and later an `after_human` machine r
 machine shows up after a human verdict, for example a greeting that starts after a pause. Keep
 sending audio for `watchMs` after a human verdict to get it.
 
+## Wideband audio: WebRTC and voice AI
+
+Browsers and voice AI pipelines usually hand you the callee's audio at 16, 24 or 48 kHz. Send it
+at that rate, as 16-bit PCM, and say which; the API takes care of the rest. Do not resample it
+yourself.
+
+```js
+const call = vd.stream({encoding: 'pcm16', sampleRate: 48000})
+
+// Float samples, such as a browser's AudioWorklet gives, become 16-bit PCM like this:
+function pcm16(samples /* Float32Array */) {
+  const out = new Int16Array(samples.length)
+  for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i])) * 0x7fff
+  return out
+}
+call.send(new Uint8Array(pcm16(frame).buffer))
+```
+
+In a browser, send the audio through your own server: the API key never belongs in a web page.
+
 ## A recording
 
 ```js
@@ -54,7 +75,7 @@ console.log(result.verdict) // 'machine'
 ```
 
 `detect` takes a file path, a `Uint8Array`, an `ArrayBuffer` or a `Blob`, up to 8 MiB. A WAV file
-carries its own format; raw audio needs `encoding`.
+carries its own format and rate; raw audio needs `encoding`, and `sampleRate` when it is not 8000.
 
 ## Options
 
@@ -68,13 +89,14 @@ new VoicemailDetector({
 
 vd.stream({
   encoding: 'mulaw',        // 'mulaw', 'alaw' or 'pcm16'; required for streams
+  sampleRate: 8000,         // Hz: 8000 (default), 11025, 12000, 16000, 22050, 24000, 32000, 44100 or 48000
   decisionTimeoutMs: 6000,  // the most audio heard before the first verdict, 1000 to 30000
   watchMs: 30000,           // how long to keep listening after a human verdict, up to 60000
   onResult: result => {}
 })
 ```
 
-`detect` takes the same `encoding`, `decisionTimeoutMs` and `watchMs`, plus an `AbortSignal` as
+`detect` takes the same `encoding`, `sampleRate`, `decisionTimeoutMs` and `watchMs`, plus an `AbortSignal` as
 `signal`.
 
 ## Results

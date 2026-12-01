@@ -3,11 +3,14 @@ import {EventEmitter} from 'node:events'
 import {readFile} from 'node:fs/promises'
 import WebSocket from 'ws'
 
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 export const DEFAULT_API_URL = 'https://api.voicemaildetector.com'
 
-/** How the audio is encoded: 8 kHz mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
+/** How the audio is encoded: mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
 export type Encoding = 'mulaw' | 'alaw' | 'pcm16'
+/** The rates the API takes, in Hz. Telephone audio is 8000; browsers and voice AI often use 16000 or 48000. */
+export const SAMPLE_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000] as const
+export type SampleRate = (typeof SAMPLE_RATES)[number]
 /** Who answered. `unknown` means the line stayed silent or the audio ended first. */
 export type Verdict = 'human' | 'machine' | 'unknown'
 /** `decision` is the first verdict on a call; `after_human` overturns a human verdict later on. */
@@ -83,6 +86,8 @@ export interface ClientOptions {
 export interface CallOptions {
   /** Required for raw audio and for streams. A WAV file carries its own. */
   encoding?: Encoding
+  /** The rate of raw audio and streams, in Hz, as you have it. The API defaults to 8000. A WAV file carries its own. */
+  sampleRate?: SampleRate
   /** The most audio heard before the first verdict, 1000 to 30000 ms. The API defaults to 6000. */
   decisionTimeoutMs?: number
   /** How long to keep listening after a human verdict, up to 60000 ms. */
@@ -123,7 +128,7 @@ export class VoicemailDetector {
 
   /**
    * Sends a whole recording, up to 8 MiB, and returns its verdict. A string is read as a file path.
-   * WAV files carry their own format; raw audio needs `encoding`.
+   * WAV files carry their own format and rate; raw audio needs `encoding`, and `sampleRate` when it is not 8000.
    */
   async detect(audio: Audio, options: DetectOptions = {}): Promise<DetectResult> {
     const body = await bytes(audio)
@@ -166,6 +171,7 @@ export class VoicemailDetector {
   #url(path: string, options: CallOptions): string {
     const query = new URLSearchParams()
     if (options.encoding) query.set('encoding', options.encoding)
+    if (options.sampleRate !== undefined) query.set('sample_rate', String(options.sampleRate))
     if (options.decisionTimeoutMs !== undefined) query.set('decision_timeout_ms', String(options.decisionTimeoutMs))
     if (options.watchMs !== undefined) query.set('watch_ms', String(options.watchMs))
     const qs = query.toString()

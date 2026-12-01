@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtemp, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {VoicemailDetector, VoicemailDetectorError, MAX_FRAME_BYTES} from '../dist/index.js'
+import {VoicemailDetector, VoicemailDetectorError, MAX_FRAME_BYTES, SAMPLE_RATES} from '../dist/index.js'
 import {KEY, loud, quiet, startServer} from './server.mjs'
 
 const client = url => new VoicemailDetector({apiKey: KEY, baseUrl: url})
@@ -85,6 +85,21 @@ test('a stream holds frames until it opens, then gives the verdict', async t => 
   assert.equal(api.seen.frames.length, 11)
   call.send(quiet(160))
   assert.equal(api.seen.frames.length, 11)
+})
+
+test('the sample rate goes along only when it is set', async t => {
+  const api = await startServer()
+  t.after(api.close)
+  const vd = new VoicemailDetector({apiKey: KEY, baseUrl: api.url})
+  await vd.detect(loud(1600), {encoding: 'pcm16', sampleRate: 16000})
+  assert.equal(api.seen.queries.at(-1), '?encoding=pcm16&sample_rate=16000')
+  await vd.detect(loud(800), {encoding: 'mulaw'})
+  assert.equal(api.seen.queries.at(-1), '?encoding=mulaw')
+  const call = vd.stream({encoding: 'pcm16', sampleRate: 48000, watchMs: 0})
+  call.end()
+  await call.ended.catch(() => {})
+  assert.equal(api.seen.queries.at(-1), '?encoding=pcm16&sample_rate=48000&watch_ms=0')
+  assert.deepEqual([...SAMPLE_RATES], [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000])
 })
 
 test('end closes the stream and still delivers the last result', async t => {

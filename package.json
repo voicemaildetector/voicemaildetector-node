@@ -1,10 +1,24 @@
 {
   "name": "voicemaildetector",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Node.js client for the Voicemail Detector API: answering machine detection for live calls and recordings.",
-  "keywords": ["answering machine detection", "amd", "voicemail", "voicemail detection", "dialer", "voice ai", "twilio", "telnyx", "asterisk", "telephony"],
+  "keywords": [
+    "answering machine detection",
+    "amd",
+    "voicemail",
+    "voicemail detection",
+    "dialer",
+    "voice ai",
+    "twilio",
+    "telnyx",
+    "asterisk",
+    "telephony"
+  ],
   "homepage": "https://voicemaildetector.com/docs",
-  "repository": {"type": "git", "url": "git+https://github.com/voicemaildetector/voicemaildetector-node.git"},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voicemaildetector/voicemaildetector-node.git"
+  },
   "license": "Apache-2.0",
   "author": "Voicemail Detector <contact@voicemaildetector.com>",
   "type": "module",
@@ -16,8 +30,12 @@
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
-  "engines": {"node": ">=22"},
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
