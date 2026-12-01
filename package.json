@@ -1,6 +1,6 @@
 {
   "name": "voicemaildetector",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Node.js client for the Voicemail Detector API: answering machine detection for live calls and recordings.",
   "keywords": ["answering machine detection", "amd", "voicemail", "voicemail detection", "dialer", "voice ai", "twilio", "telnyx", "asterisk", "telephony"],
   "homepage": "https://voicemaildetector.com/docs",

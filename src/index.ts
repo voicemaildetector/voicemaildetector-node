@@ -1,8 +1,9 @@
+import {createHmac, timingSafeEqual} from 'node:crypto'
 import {EventEmitter} from 'node:events'
 import {readFile} from 'node:fs/promises'
 import WebSocket from 'ws'
 
-export const VERSION = '0.1.1'
+export const VERSION = '0.2.0'
 export const DEFAULT_API_URL = 'https://api.voicemaildetector.com'
 
 /** How the audio is encoded: 8 kHz mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
@@ -381,4 +382,32 @@ async function bytes(audio: Audio): Promise<Uint8Array> {
 function describe(err: unknown): string {
   if (err instanceof Error) return (err.cause instanceof Error ? err.cause.message : '') || err.message
   return String(err)
+}
+
+/** The header that signs every webhook Voicemail Detector posts to your app. */
+export const SIGNATURE_HEADER = 'x-vd-signature'
+
+export interface VerifyOptions {
+  /** The API key the call was sent with. Defaults to VD_API_KEY. */
+  apiKey?: string
+  /** How old a webhook may be, in seconds. Defaults to 300. */
+  toleranceSec?: number
+  /** The current time in seconds, for tests. */
+  now?: number
+}
+
+/**
+ * Checks that a webhook came from Voicemail Detector: the X-VD-Signature header is an HMAC-SHA256
+ * of "<t>.<raw body>" with your API key. Pass the body exactly as it arrived, before any parsing.
+ */
+export function verifyWebhook(body: string | Uint8Array, header: string | null | undefined, options: VerifyOptions = {}): boolean {
+  const key = options.apiKey ?? process.env.VD_API_KEY
+  if (!key || !header) return false
+  const t = /(?:^|,)\s*t=(\d+)/.exec(header)?.[1]
+  const v1 = /(?:^|,)\s*v1=([0-9a-f]{64})/.exec(header)?.[1]
+  if (!t || !v1) return false
+  const now = options.now ?? Date.now() / 1000
+  if (Math.abs(now - Number(t)) > (options.toleranceSec ?? 300)) return false
+  const want = createHmac('sha256', key).update(`${t}.`).update(typeof body === 'string' ? body : Buffer.from(body)).digest()
+  return timingSafeEqual(want, Buffer.from(v1, 'hex'))
 }

@@ -108,12 +108,28 @@ error and is emitted as `error` when something listens to it.
 
 A refused call is refused at once and never queued, so your dialer can fall back right away.
 
+## Twilio and Telnyx, without a relay
+
+Twilio Media Streams and Telnyx media streaming can send the call's audio straight to Voicemail
+Detector, which posts the verdict to your app as a webhook shaped like the platform's own
+answering machine detection (`AnsweredBy=machine_start` for Twilio,
+`call.machine.detection.ended` for Telnyx). Guide: https://voicemaildetector.com/docs/twilio-telnyx
+
+Every webhook is signed with your API key. Check it on the raw body before acting on it:
+
+```js
+import {verifyWebhook} from 'voicemaildetector'
+
+// body: the raw request body as a string or Buffer, before any parsing
+if (!verifyWebhook(body, req.headers['x-vd-signature'])) return res.writeHead(401).end()
+```
+
 ## Examples
 
 - [detect-file.mjs](examples/detect-file.mjs): a recording.
 - [stream-wav.mjs](examples/stream-wav.mjs): a WAV played as a live call.
 - [twilio-media-stream.mjs](examples/twilio-media-stream.mjs): a relay for Twilio Media Streams
-  that hangs up on machines.
+  that hangs up on machines, for when you want the audio to pass through your own server.
 - [telnyx-media-stream.mjs](examples/telnyx-media-stream.mjs): the same for Telnyx.
 
 On Asterisk or Vicidial, the [connector](https://github.com/voicemaildetector/connector) replaces

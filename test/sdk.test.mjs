@@ -149,3 +149,18 @@ test('VERSION matches package.json', async () => {
   const pkg = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(VERSION, pkg.version)
 })
+
+test('verifyWebhook accepts our signature and refuses the rest', async () => {
+  const {verifyWebhook} = await import('../dist/index.js')
+  const {createHmac} = await import('node:crypto')
+  const body = 'CallSid=CA1&AnsweredBy=machine_start'
+  const t = 1_800_000_000
+  const header = `t=${t},v1=${createHmac('sha256', KEY).update(`${t}.${body}`).digest('hex')}`
+  assert.equal(verifyWebhook(body, header, {apiKey: KEY, now: t + 10}), true)
+  assert.equal(verifyWebhook(Buffer.from(body), header, {apiKey: KEY, now: t}), true)
+  assert.equal(verifyWebhook(body + 'x', header, {apiKey: KEY, now: t}), false)
+  assert.equal(verifyWebhook(body, header, {apiKey: 'vd_other', now: t}), false)
+  assert.equal(verifyWebhook(body, header, {apiKey: KEY, now: t + 301}), false)
+  assert.equal(verifyWebhook(body, undefined, {apiKey: KEY, now: t}), false)
+  assert.equal(verifyWebhook(body, 't=1,v1=zz', {apiKey: KEY, now: 1}), false)
+})
