@@ -2,7 +2,7 @@ import {EventEmitter} from 'node:events'
 import {readFile} from 'node:fs/promises'
 import WebSocket from 'ws'
 
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const DEFAULT_API_URL = 'https://api.voicemaildetector.com'
 
 /** How the audio is encoded: 8 kHz mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
