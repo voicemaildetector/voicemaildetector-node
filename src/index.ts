@@ -3,7 +3,7 @@ import {EventEmitter} from 'node:events'
 import {readFile} from 'node:fs/promises'
 import WebSocket from 'ws'
 
-export const VERSION = '0.3.1'
+export const VERSION = '0.3.2'
 export const DEFAULT_API_URL = 'https://api.voicemaildetector.com'
 
 /** How the audio is encoded: mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
@@ -11,7 +11,7 @@ export type Encoding = 'mulaw' | 'alaw' | 'pcm16'
 /** The rates the API takes, in Hz. Telephone audio is 8000; browsers and voice AI often use 16000 or 48000. */
 export const SAMPLE_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000] as const
 export type SampleRate = (typeof SAMPLE_RATES)[number]
-/** Who answered. `unknown` means the line stayed silent or the audio ended first. */
+/** Who answered. `unknown` means no voice was heard before the timeout or the end of the audio. */
 export type Verdict = 'human' | 'machine' | 'unknown'
 /** `decision` is the first verdict on a call; `after_human` overturns a human verdict later on. */
 export type Stage = 'decision' | 'after_human'
