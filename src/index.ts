@@ -3,7 +3,7 @@ import {EventEmitter} from 'node:events'
 import {readFile} from 'node:fs/promises'
 import WebSocket from 'ws'
 
-export const VERSION = '0.3.0'
+export const VERSION = '0.3.1'
 export const DEFAULT_API_URL = 'https://api.voicemaildetector.com'
 
 /** How the audio is encoded: mono G.711 µ-law, G.711 A-law or 16-bit little-endian PCM. */
@@ -88,7 +88,7 @@ export interface CallOptions {
   encoding?: Encoding
   /** The rate of raw audio and streams, in Hz, as you have it. The API defaults to 8000. A WAV file carries its own. */
   sampleRate?: SampleRate
-  /** The most audio heard before the first verdict, 1000 to 30000 ms. The API defaults to 6000. */
+  /** The most audio heard before the first verdict, 3000 to 30000 ms. The API defaults to 6000. */
   decisionTimeoutMs?: number
   /** How long to keep listening after a human verdict, up to 60000 ms. */
   watchMs?: number

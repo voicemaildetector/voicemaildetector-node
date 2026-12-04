@@ -90,7 +90,7 @@ new VoicemailDetector({
 vd.stream({
   encoding: 'mulaw',        // 'mulaw', 'alaw' or 'pcm16'; required for streams
   sampleRate: 8000,         // Hz: 8000 (default), 11025, 12000, 16000, 22050, 24000, 32000, 44100 or 48000
-  decisionTimeoutMs: 6000,  // the most audio heard before the first verdict, 1000 to 30000
+  decisionTimeoutMs: 6000,  // the most audio heard before the first verdict, 3000 to 30000
   watchMs: 30000,           // how long to keep listening after a human verdict, up to 60000
   onResult: result => {}
 })
